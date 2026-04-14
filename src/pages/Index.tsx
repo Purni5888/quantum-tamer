@@ -1,16 +1,181 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import CircuitDiagram from "@/components/CircuitDiagram";
+import StatsPanel from "@/components/StatsPanel";
+import {
+  generateExampleCircuit,
+  optimizeCircuit,
+  type Circuit,
+  type OptimizationResult,
+  type OptimizationOptions,
+} from "@/lib/quantum-optimizer";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+const EXAMPLES = [
+  { id: "redundant", label: "Redundant Gates" },
+  { id: "qft-4", label: "QFT (4-qubit)" },
+  { id: "ghz-state", label: "GHZ State" },
+  { id: "bell-state", label: "Bell State" },
+  { id: "random", label: "Random Circuit" },
+];
+
+export default function Index() {
+  const [circuit, setCircuit] = useState<Circuit | null>(null);
+  const [result, setResult] = useState<OptimizationResult | null>(null);
+  const [selectedExample, setSelectedExample] = useState<string>("");
+  const [options, setOptions] = useState<OptimizationOptions>({
+    gateCancellation: true,
+    gateMerging: true,
+    qubitRemapping: true,
+  });
+
+  const loadExample = useCallback((id: string) => {
+    setSelectedExample(id);
+    const c = generateExampleCircuit(id);
+    setCircuit(c);
+    setResult(null);
+  }, []);
+
+  const runOptimizer = useCallback(() => {
+    if (!circuit) return;
+    const r = optimizeCircuit(circuit, options);
+    setResult(r);
+  }, [circuit, options]);
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="min-h-screen grid-bg">
+      {/* Header */}
+      <header className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-10">
+        <div className="container max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-md bg-primary/20 border border-primary/40 flex items-center justify-center">
+              <span className="text-primary font-mono text-sm font-bold">Q</span>
+            </div>
+            <div>
+              <h1 className="text-lg font-display font-bold text-foreground">
+                Quantum Circuit <span className="text-primary neon-text">Optimizer</span>
+              </h1>
+              <p className="text-xs font-mono text-muted-foreground">Depth reduction · Gate cancellation · Qubit remapping</p>
+            </div>
+          </div>
+          {result && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-success/30 bg-success/10"
+            >
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse-neon" />
+              <span className="text-xs font-mono text-success">Optimized</span>
+            </motion.div>
+          )}
+        </div>
+      </header>
+
+      <main className="container max-w-7xl mx-auto px-4 py-8 space-y-8">
+        {/* Controls */}
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Example selector */}
+          <div className="space-y-3">
+            <label className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Load Example Circuit</label>
+            <div className="flex flex-wrap gap-2">
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex.id}
+                  onClick={() => loadExample(ex.id)}
+                  className={`px-3 py-1.5 rounded-md text-sm font-mono transition-all border ${
+                    selectedExample === ex.id
+                      ? "border-primary bg-primary/10 text-primary neon-border"
+                      : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  }`}
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Optimization options */}
+          <div className="space-y-3">
+            <label className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Optimization Passes</label>
+            <div className="flex flex-wrap gap-3">
+              {([
+                ["gateCancellation", "Gate Cancellation"],
+                ["gateMerging", "Gate Merging"],
+                ["qubitRemapping", "Qubit Remapping"],
+              ] as const).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex items-center gap-2 cursor-pointer group"
+                >
+                  <div
+                    className={`w-4 h-4 rounded border transition-all flex items-center justify-center ${
+                      options[key]
+                        ? "border-primary bg-primary/20"
+                        : "border-border bg-card"
+                    }`}
+                    onClick={() => setOptions((o) => ({ ...o, [key]: !o[key] }))}
+                  >
+                    {options[key] && <span className="text-primary text-xs">✓</span>}
+                  </div>
+                  <span
+                    className="text-sm font-mono text-muted-foreground group-hover:text-foreground transition-colors"
+                    onClick={() => setOptions((o) => ({ ...o, [key]: !o[key] }))}
+                  >
+                    {label}
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            <button
+              onClick={runOptimizer}
+              disabled={!circuit}
+              className="mt-2 px-6 py-2.5 rounded-md text-sm font-mono font-semibold transition-all disabled:opacity-30 disabled:cursor-not-allowed bg-primary text-primary-foreground hover:shadow-[0_0_20px_hsl(185_100%_50%/0.3)] active:scale-[0.98]"
+            >
+              ▶ Optimize Circuit
+            </button>
+          </div>
+        </div>
+
+        {/* Circuit diagrams */}
+        <AnimatePresence mode="wait">
+          {circuit && (
+            <motion.div
+              key="circuits"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="space-y-6"
+            >
+              <CircuitDiagram circuit={circuit} label="Original Circuit" />
+
+              {result && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-6"
+                >
+                  <CircuitDiagram circuit={result.optimized} label="Optimized Circuit" />
+                  <StatsPanel stats={result.stats} passes={result.passes} />
+                </motion.div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Empty state */}
+        {!circuit && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex flex-col items-center justify-center py-24 space-y-4"
+          >
+            <div className="w-16 h-16 rounded-xl border border-border bg-card/50 flex items-center justify-center">
+              <span className="text-3xl font-mono text-primary/40">⟨ψ|</span>
+            </div>
+            <p className="text-sm font-mono text-muted-foreground">Select an example circuit above to get started</p>
+          </motion.div>
+        )}
+      </main>
     </div>
   );
-};
-
-const Index = PlaceholderIndex;
-
-export default Index;
+}
