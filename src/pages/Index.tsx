@@ -5,6 +5,7 @@ import StatsPanel from "@/components/StatsPanel";
 import {
   generateExampleCircuit,
   optimizeCircuit,
+  parseCircuitString,
   type Circuit,
   type OptimizationResult,
   type OptimizationOptions,

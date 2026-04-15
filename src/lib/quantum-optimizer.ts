@@ -328,3 +328,50 @@ export function generateExampleCircuit(name: string): Circuit {
   const depth = computeDepth(gates, numQubits);
   return { numQubits, gates, depth };
 }
+
+/**
+ * Parse a simple text format into a Circuit.
+ * Format: first line is number of qubits, then one gate per line.
+ * Gate format: TYPE qubit[,qubit,...] [param,...]
+ * Examples:
+ *   3
+ *   H 0
+ *   CNOT 0,1
+ *   Rz 2 3.14
+ *   SWAP 0,2
+ *   Toffoli 0,1,2
+ */
+export function parseCircuitString(input: string): Circuit {
+  const lines = input.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0 && !l.startsWith('#'));
+  if (lines.length === 0) throw new Error('Empty input');
+
+  const numQubits = parseInt(lines[0], 10);
+  if (isNaN(numQubits) || numQubits < 1 || numQubits > 20) {
+    throw new Error('First line must be the number of qubits (1-20)');
+  }
+
+  const validGates: GateType[] = ['H','X','Y','Z','S','T','CNOT','CZ','SWAP','Rz','Rx','Ry','Toffoli'];
+  const gates: Gate[] = [];
+
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split(/\s+/);
+    const type = parts[0] as GateType;
+    if (!validGates.includes(type)) {
+      throw new Error(`Line ${i + 1}: Unknown gate "${parts[0]}". Valid: ${validGates.join(', ')}`);
+    }
+    if (!parts[1]) {
+      throw new Error(`Line ${i + 1}: Missing qubit(s) for gate ${type}`);
+    }
+    const qubits = parts[1].split(',').map(Number);
+    if (qubits.some(q => isNaN(q) || q < 0 || q >= numQubits)) {
+      throw new Error(`Line ${i + 1}: Invalid qubit index. Must be 0-${numQubits - 1}`);
+    }
+    const params = parts[2] ? parts[2].split(',').map(Number) : undefined;
+    gates.push({ id: nextId(), type, qubits, params, depth: 0 });
+  }
+
+  if (gates.length === 0) throw new Error('No gates defined');
+
+  const depth = computeDepth(gates, numQubits);
+  return { numQubits, gates, depth };
+}
