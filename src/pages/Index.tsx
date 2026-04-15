@@ -23,6 +23,8 @@ export default function Index() {
   const [circuit, setCircuit] = useState<Circuit | null>(null);
   const [result, setResult] = useState<OptimizationResult | null>(null);
   const [selectedExample, setSelectedExample] = useState<string>("");
+  const [customInput, setCustomInput] = useState<string>("3\nH 0\nCNOT 0,1\nH 0\nH 0\nCNOT 1,2\nRz 2 1.57");
+  const [customError, setCustomError] = useState<string>("");
   const [options, setOptions] = useState<OptimizationOptions>({
     gateCancellation: true,
     gateMerging: true,
