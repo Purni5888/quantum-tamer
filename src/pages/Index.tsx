@@ -2,6 +2,8 @@ import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import CircuitDiagram from "@/components/CircuitDiagram";
 import StatsPanel from "@/components/StatsPanel";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import {
   generateExampleCircuit,
   optimizeCircuit,
