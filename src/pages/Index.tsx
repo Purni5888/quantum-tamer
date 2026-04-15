@@ -109,6 +109,37 @@ export default function Index() {
             </div>
           </div>
 
+          {/* Custom circuit input */}
+          <div className="md:col-span-2 space-y-3">
+            <label className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Or Define Your Own Circuit</label>
+            <div className="grid md:grid-cols-[1fr_auto] gap-4 items-start">
+              <div className="space-y-2">
+                <textarea
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  rows={6}
+                  spellCheck={false}
+                  className="w-full rounded-md border border-border bg-card px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30 resize-y"
+                  placeholder={"3\nH 0\nCNOT 0,1\nRz 2 1.57"}
+                />
+                {customError && (
+                  <p className="text-xs font-mono text-destructive">{customError}</p>
+                )}
+                <p className="text-[11px] font-mono text-muted-foreground/60 leading-relaxed">
+                  Line 1: number of qubits. Then one gate per line: <span className="text-muted-foreground">TYPE qubit[,qubit] [param]</span>
+                  <br />
+                  Gates: H, X, Y, Z, S, T, Rx, Ry, Rz, CNOT, CZ, SWAP, Toffoli
+                </p>
+              </div>
+              <button
+                onClick={loadCustomCircuit}
+                className="px-5 py-2.5 rounded-md text-sm font-mono font-semibold transition-all border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 hover:border-primary/60 active:scale-[0.98]"
+              >
+                ⟩ Load Custom
+              </button>
+            </div>
+          </div>
+
           {/* Optimization options */}
           <div className="space-y-3">
             <label className="text-xs font-mono text-muted-foreground uppercase tracking-wider">Optimization Passes</label>
