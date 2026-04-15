@@ -33,10 +33,23 @@ export default function Index() {
 
   const loadExample = useCallback((id: string) => {
     setSelectedExample(id);
+    setCustomError("");
     const c = generateExampleCircuit(id);
     setCircuit(c);
     setResult(null);
   }, []);
+
+  const loadCustomCircuit = useCallback(() => {
+    try {
+      setCustomError("");
+      const c = parseCircuitString(customInput);
+      setCircuit(c);
+      setResult(null);
+      setSelectedExample("");
+    } catch (e: any) {
+      setCustomError(e.message || "Invalid circuit definition");
+    }
+  }, [customInput]);
 
   const runOptimizer = useCallback(() => {
     if (!circuit) return;
