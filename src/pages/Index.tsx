@@ -29,7 +29,9 @@ export default function Index() {
   const [customError, setCustomError] = useState<string>("");
   const [inputMode, setInputMode] = useState<"text" | "image">("text");
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [isExtracting, setIsExtracting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
   const [options, setOptions] = useState<OptimizationOptions>({
     gateCancellation: true,
     gateMerging: true,
