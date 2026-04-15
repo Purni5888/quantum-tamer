@@ -58,6 +58,40 @@ export default function Index() {
     }
   }, [customInput]);
 
+  const extractFromImage = useCallback(async () => {
+    if (!uploadedImage) return;
+    setIsExtracting(true);
+    setCustomError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("extract-circuit", {
+        body: { imageBase64: uploadedImage },
+      });
+
+      if (error) throw new Error(error.message || "Failed to analyze image");
+      if (data?.error) throw new Error(data.error);
+
+      const circuitText = data.circuitText;
+      if (!circuitText) throw new Error("No circuit data extracted from image");
+
+      // Parse the extracted text into a circuit
+      const c = parseCircuitString(circuitText);
+      setCircuit(c);
+      setResult(null);
+      setSelectedExample("");
+      setCustomInput(circuitText);
+      toast({
+        title: "Circuit extracted",
+        description: `Found ${c.gates.length} gates on ${c.numQubits} qubits from the image.`,
+      });
+    } catch (e: any) {
+      const msg = e.message || "Failed to extract circuit from image";
+      setCustomError(msg);
+      toast({ title: "Extraction failed", description: msg, variant: "destructive" });
+    } finally {
+      setIsExtracting(false);
+    }
+  }, [uploadedImage, toast]);
+
   const runOptimizer = useCallback(() => {
     if (!circuit) return;
     const r = optimizeCircuit(circuit, options);
